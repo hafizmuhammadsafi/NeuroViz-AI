@@ -27,31 +27,8 @@ table{border-collapse:collapse;font-size:12.5px}td,th{border:1px solid var(--bd)
 .net{background:#000;border-color:#222;color:#e6e9f2}.nv{display:flex;align-items:center;gap:14px;overflow-x:auto;padding:16px 6px;min-height:290px}.nv>div{flex:none}.ar2{color:#556;font-size:20px}
 .vol{position:relative}.vol img{position:absolute;border:1px solid #333;border-radius:2px;image-rendering:pixelated;background:#000}.vol.done img{border-color:#34d399}.vol.active img{border-color:#7c8cff;box-shadow:0 0 12px #7c8cff}
 .vl{font-size:11px;color:#8b93aa;text-align:center;margin-top:8px}.kbox{position:absolute;left:62px;top:70px;width:18px;height:18px;border:2px solid #facc15;box-shadow:0 0 8px #facc15;z-index:20}#fl{width:32px;height:256px;image-rendering:pixelated;border:1px solid #333}
-
-/* NeuroViz visual refresh — presentation only; application logic is unchanged */
-:root{--bg:#080b14;--card:#111a29;--tx:#f1f5ff;--mu:#9aa9c0;--ac:#8b7cff;--bd:rgba(148,163,184,.18);color-scheme:dark}
-html{scroll-behavior:smooth}body{background:radial-gradient(ellipse at 85% 0%,rgba(100,83,220,.13),transparent 35%),var(--bg)!important;color:var(--tx)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;line-height:1.65!important}
-.wrap{max-width:1180px!important;padding:22px!important}
-body>div:first-child:not(#tip){padding:12px 24px!important;background:#0d1422!important;border-bottom:1px solid var(--bd)!important}
-nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:10px 0 18px!important;border-bottom:1px solid var(--bd);margin-bottom:24px!important;font-size:13px}
-nav a,body>div:first-child a{color:#b5adff!important;text-decoration:none;font-weight:650}
-h1{font-size:clamp(26px,4vw,38px)!important;letter-spacing:-1.2px!important;margin:10px 0 20px!important}
-h2{letter-spacing:-.7px}
-.card{background:linear-gradient(145deg,rgba(20,29,47,.98),rgba(14,21,35,.98))!important;border:1px solid var(--bd)!important;border-radius:16px!important;padding:20px!important;margin-bottom:16px!important;box-shadow:0 12px 32px rgba(0,0,0,.13)}
-button,select,input,textarea{background:#0b1220!important;color:var(--tx)!important;border:1px solid #35415a!important;border-radius:9px!important;padding:8px 12px!important}
-button{transition:transform .18s,border-color .18s,background .18s}button:hover{border-color:#8b7cff!important;transform:translateY(-1px)}button.p{background:linear-gradient(120deg,#7869ed,#4c80d9)!important;border-color:#8b7cff!important;color:white!important}
-a{color:#aaa0ff}a:hover{color:#d2ccff}
-#nn,#nv,.net{border-radius:13px!important;overflow:hidden}
-#tip{backdrop-filter:blur(12px)}
-.drop{background:#0b1322;border-color:#536080!important;border-radius:14px!important;padding:32px!important}
-.st{background:#0d1524;border-radius:11px!important;border-width:1px!important;padding:10px!important}
-.st.active{background:#28234c!important}.st.done{background:#102b2b!important}
-pre{background:#0a111e!important;border-color:var(--bd)!important;border-radius:10px!important}
-table{border-color:var(--bd)}td,th{border-color:var(--bd)!important;padding:7px 10px!important}
-@media(max-width:650px){.wrap{padding:14px!important}.card{padding:15px!important}nav{gap:10px}}
-</style></head><body><div id="tip"></div><div class="wrap">
-<nav><a href="/">NeuroViz AI</a> · <a href="/ann.html">ANN Explorer</a> · <a href="/digit.html">Digit Visualizer</a> · <b>CNN Explorer</b></nav>
-<h1>CNN Explorer <span class="mu">· real pretrained ResNet18</span></h1>
+</style><link rel="stylesheet" href="assets/theme.css"></head><body><div id="tip"></div><div class="wrap">
+<h1>CNN Explorer</h1><p class="lead">Upload any photo and watch a real pretrained ResNet18 process it: your image’s own feature maps flow through the network, and every part answers when you hover it.</p>
 <div class="card"><div class="drop" id="drop">Drag and drop a JPG / PNG here, or <label><a href="#" onclick="$('file').click();return false">browse</a></label><input id="file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden></div>
 <div class="row" style="margin-top:8px"><div id="prev" class="mu">No image selected.</div><div><button id="run" class="p" disabled>Run CNN</button><button id="rst">Reset image</button><div id="msg" class="mu"></div></div></div></div>
 <div class="card" id="ppc" hidden><b>Preprocessing</b> <span class="mu">(exactly what ResNet18 receives)</span><div class="steps" id="pp"></div></div>
@@ -147,4 +124,4 @@ if(c=="fn")return`<b>Pooled feature ${E.channels[i]}</b> = ${E.values[i]}<br><im
 const o=T.top5[i];return`<b>${esc(o.label)}</b><br>logit ${o.logit} → softmax score ${pc(o.score)}<br><span class="mu">logit = Σ weight × feature over all 512 features + bias.</span>`}
 document.addEventListener("mousemove",async e=>{const t=e.target.closest&&e.target.closest("[data-h]"),el=$("tip");if(!t||!T||!det.fc){el.style.display="none";return}const my=++tk;let h;try{h=await tipHTML(t,e)}catch(x){h="Loading…"}if(my!=tk)return;el.innerHTML=h;el.style.display="block";el.style.left=Math.min(e.clientX+16,innerWidth-310)+"px";el.style.top=Math.min(e.clientY+16,innerHeight-280)+"px"});
 (async()=>{try{INFO=await J("/api/cnn/model-info");LAY=INFO.layers;strip();insp()}catch(e){msg("Could not load model info: "+e.message,1)}})();
-</script></body></html>
+</script><script src="assets/theme.js"></script></body></html>

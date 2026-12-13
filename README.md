@@ -8,6 +8,9 @@ Semester project for *Artificial Neural Networks & Deep Learning* (BS Artificial
 | **Digit Visualizer** (`/digit.html`) | Draw a digit on a grid of any size (4–16); forward pass, loss, backprop, weight update, same glowing style, hover on neurons; small CNN lab with fixed filters | No |
 | **CNN Explorer** (`/cnn.html`) | Upload a JPG/PNG to a **real pretrained ResNet18**. A **network view** (input with kernel marker, stacked feature-map volumes, flatten strip, fully-connected links, softmax outputs) is built from **your image's own activations**. **Hover** any feature map, the kernel, a flatten cell, a connection or an output to see its values and details (including the real learned 7x7 conv1 filter). Also: preprocessing steps, 13-stage execution replay, layer inspector, feature-map explorer, top-5, Grad-CAM. | Yes |
 
+## Design system
+All pages share `frontend/assets/theme.css` and `frontend/assets/theme.js`: dark glass-morphism cards, aurora gradients, an animated neural-network canvas background, a sticky navigation bar, gradient buttons, a landing page with an animated hero network, and a footer. To restyle the whole site, edit the CSS variables at the top of `theme.css`. Animations are disabled automatically for users who prefer reduced motion. Google Fonts (Inter, JetBrains Mono) load when online; system fonts are the fallback.
+
 ## 1. Requirements
 Python 3.10+, about 1 GB free disk, internet on the first run (ResNet18 weights, ~45 MB, are downloaded once and cached by torchvision). No GPU needed.
 
@@ -58,6 +61,7 @@ backend/app/utils/validation.py     upload validation (type, size, real decode, 
 backend/app/utils/trace_store.py    in-memory traces, 15 min expiry, max 6
 backend/tests/test_api.py           smoke tests
 frontend/index.html, ann.html, digit.html, cnn.html   no build step
+frontend/assets/theme.css, theme.js                    shared design system
 ```
 
 ## 7. API

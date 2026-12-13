@@ -19,30 +19,8 @@ svg{width:100%;height:auto;display:block}.t{font-size:12px;fill:var(--tx)}.t.mu{
 .bar{height:10px;border-radius:5px;background:var(--ac)}#nn{--ac:#fff;--pos:#22d3ee;--neg:#ff5a36;--bd:#2a2f40;--mu:#9aa0b8;--tx:#e6e9f2;background:#000;border-radius:10px}#nn line{stroke-linecap:round}
 #tip{position:fixed;display:none;z-index:99;max-width:290px;background:#0b0f19;color:#e6e9f2;border:1px solid #33405f;border-radius:8px;padding:8px 10px;font:12px/1.5 system-ui,sans-serif;pointer-events:none;box-shadow:0 6px 22px rgba(0,0,0,.55)}#tip .mu{color:#8b93aa}#tip table{font-size:10px}#tip td{padding:1px 4px}
 
-
-/* NeuroViz visual refresh — presentation only; application logic is unchanged */
-:root{--bg:#080b14;--card:#111a29;--tx:#f1f5ff;--mu:#9aa9c0;--ac:#8b7cff;--bd:rgba(148,163,184,.18);color-scheme:dark}
-html{scroll-behavior:smooth}body{background:radial-gradient(ellipse at 85% 0%,rgba(100,83,220,.13),transparent 35%),var(--bg)!important;color:var(--tx)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;line-height:1.65!important}
-.wrap{max-width:1180px!important;padding:22px!important}
-body>div:first-child:not(#tip){padding:12px 24px!important;background:#0d1422!important;border-bottom:1px solid var(--bd)!important}
-nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:10px 0 18px!important;border-bottom:1px solid var(--bd);margin-bottom:24px!important;font-size:13px}
-nav a,body>div:first-child a{color:#b5adff!important;text-decoration:none;font-weight:650}
-h1{font-size:clamp(26px,4vw,38px)!important;letter-spacing:-1.2px!important;margin:10px 0 20px!important}
-h2{letter-spacing:-.7px}
-.card{background:linear-gradient(145deg,rgba(20,29,47,.98),rgba(14,21,35,.98))!important;border:1px solid var(--bd)!important;border-radius:16px!important;padding:20px!important;margin-bottom:16px!important;box-shadow:0 12px 32px rgba(0,0,0,.13)}
-button,select,input,textarea{background:#0b1220!important;color:var(--tx)!important;border:1px solid #35415a!important;border-radius:9px!important;padding:8px 12px!important}
-button{transition:transform .18s,border-color .18s,background .18s}button:hover{border-color:#8b7cff!important;transform:translateY(-1px)}button.p{background:linear-gradient(120deg,#7869ed,#4c80d9)!important;border-color:#8b7cff!important;color:white!important}
-a{color:#aaa0ff}a:hover{color:#d2ccff}
-#nn,#nv,.net{border-radius:13px!important;overflow:hidden}
-#tip{backdrop-filter:blur(12px)}
-.drop{background:#0b1322;border-color:#536080!important;border-radius:14px!important;padding:32px!important}
-.st{background:#0d1524;border-radius:11px!important;border-width:1px!important;padding:10px!important}
-.st.active{background:#28234c!important}.st.done{background:#102b2b!important}
-pre{background:#0a111e!important;border-color:var(--bd)!important;border-radius:10px!important}
-table{border-color:var(--bd)}td,th{border-color:var(--bd)!important;padding:7px 10px!important}
-@media(max-width:650px){.wrap{padding:14px!important}.card{padding:15px!important}nav{gap:10px}}
-</style></head><body><div style="padding:6px 12px;font:13px system-ui"><a href="/" style="color:#7c8cff">← NeuroViz AI home</a></div><div id="tip"></div><div class="wrap">
-<h1>🧠 NeuroViz AI <span class="mu">· ANN Explorer</span></h1>
+</style><link rel="stylesheet" href="assets/theme.css"></head><body><div id="tip"></div><div class="wrap">
+<h1>ANN Explorer</h1><p class="lead">Design your own network, step through every calculation, then train it and watch backpropagation at work. Hover any neuron or connection to see its real numbers.</p>
 <div id="tabs"><button data-t="a">Architecture &amp; Forward</button><button data-t="b">Activation Functions</button><button data-t="c">Training</button></div>
 <section id="ta">
 <div class="card"><div class="row"><div><b>Input features</b> <span class="mu">(name · value, 0–1 suits the training data)</span><div id="ci"></div></div><div><b>Hidden layers</b> <span class="mu">(neurons · activation)</span><div id="chd"></div></div><div><b>Output layer</b><div id="co"></div></div></div><button onclick="resetArch()">Reset architecture</button></div>
@@ -140,4 +118,4 @@ const w=net.W[l-1][j],a0=o.A[l-1],tt=w.map((wi,i)=>[i,wi*a0[i]]).sort((p,q)=>Mat
 tipShow(e,`<b>${l==net.W.length?"Output":"Hidden "+l} · neuron ${j}</b><br>z = ${f(o.Z[l-1][j])} (bias ${f(net.B[l-1][j])})<br>a = ${net.A[l-1]}(z) = <b>${f(o.A[l][j])}</b><br><span class="mu">strongest terms:</span><br>${tt}`)}
 function tipE(e,l,j,i){const o=fwd(inp()),w=net.W[l-1][j][i],x=o.A[l-1][i];tipShow(e,`<b>Connection</b> ${l==1?esc(feat[i].n):"layer "+(l-1)+" · n"+i} → ${l==net.W.length?"output":"layer "+l+" · n"}${j}<br>weight w = <b>${f(w)}</b> (${w>0?"positive, excites":"negative, inhibits"})<br>input x = ${f(x)}<br>contribution w·x = ${f(w*x)}`)}
 [feat,hid]=DF();arch();tab("a");
-</script></body></html>
+</script><script src="assets/theme.js"></script></body></html>
