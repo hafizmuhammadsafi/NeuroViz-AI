@@ -1,0 +1,178 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>NeuroViz AI</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f5f6fa;--card:#fff;--tx:#1b2030;--mu:#667085;--ac:#4f46e5;--pos:#2563eb;--neg:#dc2626;--bd:#dde1ea;color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1220;--card:#181c2e;--tx:#e8eaf3;--mu:#9aa0b8;--ac:#818cf8;--pos:#60a5fa;--neg:#f87171;--bd:#2a3050;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1220;--card:#181c2e;--tx:#e8eaf3;--mu:#9aa0b8;--ac:#818cf8;--pos:#60a5fa;--neg:#f87171;--bd:#2a3050;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:980px;margin:auto;padding:12px}h1{margin:4px 0}.mu{color:var(--mu)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:14px}.row>*{flex:1;min-width:260px}
+button,select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:5px 10px;cursor:pointer;margin:2px}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+#g{display:grid;grid-template-columns:repeat(var(--gw,5),var(--cs,30px));gap:3px;touch-action:none;margin:6px 0;width:max-content}
+.c{width:var(--cs,30px);height:var(--cs,30px);border:1px solid var(--bd);border-radius:4px;background:var(--bg)}.c.on{background:var(--ac)}
+svg{width:100%;height:auto;display:block}.mono{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;overflow-wrap:anywhere}
+.fl,.bk{stroke-dasharray:5 4;animation:d .7s linear infinite}.bk{animation-direction:reverse}@keyframes d{to{stroke-dashoffset:-9}}
+@media (prefers-reduced-motion:reduce){.fl,.bk{animation:none}}
+#nn{--ac:#fff;--pos:#22d3ee;--neg:#ff5a36;--bd:#2a2f40;--mu:#9aa0b8;--tx:#e6e9f2;background:#000;border-radius:10px}#nn line{stroke-linecap:round}
+#tip{position:fixed;display:none;z-index:99;max-width:290px;background:#0b0f19;color:#e6e9f2;border:1px solid #33405f;border-radius:8px;padding:8px 10px;font:12px/1.5 system-ui,sans-serif;pointer-events:none;box-shadow:0 6px 22px rgba(0,0,0,.55)}#tip .mu{color:#8b93aa}#tip table{font-size:10px}#tip td{padding:1px 4px}
+circle{cursor:pointer}ul{margin:4px 0;padding-left:20px}.stg{border-top:1px solid var(--bd);padding:8px 0}.mp{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;align-items:flex-start}input[type=number]{width:58px;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:3px}
+
+/* NeuroViz visual refresh — presentation only; application logic is unchanged */
+:root{--bg:#080b14;--card:#111a29;--tx:#f1f5ff;--mu:#9aa9c0;--ac:#8b7cff;--bd:rgba(148,163,184,.18);color-scheme:dark}
+html{scroll-behavior:smooth}body{background:radial-gradient(ellipse at 85% 0%,rgba(100,83,220,.13),transparent 35%),var(--bg)!important;color:var(--tx)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;line-height:1.65!important}
+.wrap{max-width:1180px!important;padding:22px!important}
+body>div:first-child:not(#tip){padding:12px 24px!important;background:#0d1422!important;border-bottom:1px solid var(--bd)!important}
+nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:10px 0 18px!important;border-bottom:1px solid var(--bd);margin-bottom:24px!important;font-size:13px}
+nav a,body>div:first-child a{color:#b5adff!important;text-decoration:none;font-weight:650}
+h1{font-size:clamp(26px,4vw,38px)!important;letter-spacing:-1.2px!important;margin:10px 0 20px!important}
+h2{letter-spacing:-.7px}
+.card{background:linear-gradient(145deg,rgba(20,29,47,.98),rgba(14,21,35,.98))!important;border:1px solid var(--bd)!important;border-radius:16px!important;padding:20px!important;margin-bottom:16px!important;box-shadow:0 12px 32px rgba(0,0,0,.13)}
+button,select,input,textarea{background:#0b1220!important;color:var(--tx)!important;border:1px solid #35415a!important;border-radius:9px!important;padding:8px 12px!important}
+button{transition:transform .18s,border-color .18s,background .18s}button:hover{border-color:#8b7cff!important;transform:translateY(-1px)}button.p{background:linear-gradient(120deg,#7869ed,#4c80d9)!important;border-color:#8b7cff!important;color:white!important}
+a{color:#aaa0ff}a:hover{color:#d2ccff}
+#nn,#nv,.net{border-radius:13px!important;overflow:hidden}
+#tip{backdrop-filter:blur(12px)}
+.drop{background:#0b1322;border-color:#536080!important;border-radius:14px!important;padding:32px!important}
+.st{background:#0d1524;border-radius:11px!important;border-width:1px!important;padding:10px!important}
+.st.active{background:#28234c!important}.st.done{background:#102b2b!important}
+pre{background:#0a111e!important;border-color:var(--bd)!important;border-radius:10px!important}
+table{border-color:var(--bd)}td,th{border-color:var(--bd)!important;padding:7px 10px!important}
+@media(max-width:650px){.wrap{padding:14px!important}.card{padding:15px!important}nav{gap:10px}}
+</style></head><body><div style="padding:6px 12px;font:13px system-ui"><a href="/" style="color:#7c8cff">← NeuroViz AI home</a></div><div id="tip"></div><div class="wrap">
+<h1>🧠 NeuroViz AI</h1>
+<p class="mu">An interactive simulator that shows how an artificial neural network recognizes a digit, measures its mistake, and corrects itself. Every number is computed live in your browser by a network trained from scratch.</p>
+<div class="card"><div class="row">
+<div><b>1 · Draw a digit</b> <span class="mu">(click or drag)</span><div id="g"></div><div id="pr"></div><div id="num"></div><div id="sl2"></div></div>
+<div><div id="dg"></div>
+<p>Type a number: <input id="nm" value="2026" style="width:90px"> <button onclick="loadNum()">Load</button> <span class="mu">(or press + digit and draw each digit yourself; click #1, #2… to switch)</span></p>
+<p>Correct label (target): <select id="tg"></select> <button onclick="noise()">Add noise</button> <button onclick="clr()">Clear</button></p>
+<p>Learning rate η = <b id="ev">0.10</b> <input type="range" id="er" min="0.01" max="0.5" step="0.01" value="0.1"></p>
+<p>Input size: width <input id="gw" type="number" min="4" max="16" value="5"> × height <input id="gh" type="number" min="4" max="16" value="7"> <button onclick="resize()">Apply &amp; retrain</button></p>
+<p><button class="p" onclick="train(40)">Train 40 more epochs</button> <button onclick="reinit()">Reset to random weights</button></p>
+<div id="st" class="mu"></div></div></div></div>
+<div class="card"><b>2 · Watch the network</b> <span class="mu">— click any neuron to inspect its real numbers</span>
+<svg id="nn" viewBox="0 0 700 360" role="img" aria-label="Neural network diagram"></svg>
+<div><button onclick="go(0)">⏮</button><button onclick="go(step-1)">◀ Back</button><button id="pl" onclick="play()">▶ Play</button><button onclick="go(step+1)">Next ▶</button>
+<select id="sp"><option value="2400">Slow</option><option value="1400" selected>Normal</option><option value="700">Fast</option></select> <span id="sl" class="mu"></span></div></div>
+<div class="row"><div class="card" style="margin:0 0 12px"><b id="nt"></b><div id="nb"></div></div>
+<div class="card" style="margin:0 0 12px"><b>Neuron inspector</b><div id="ib" class="mono"></div></div></div>
+<div class="card"><b>3 · Training curves</b> <span class="mu">(accent = training loss, red = validation loss)</span>
+<svg id="ch" viewBox="0 0 400 120"></svg></div>
+<div class="card"><h2 style="margin:0 0 4px">Part 2 · CNN Lab: how an image is processed</h2><p class="mu">Upload any photo and watch it go through the real convolution → ReLU → max-pooling → flatten pipeline of a CNN. Every feature map below is computed live from your image. Note: naming the object (cat, dog, wall…) needs a pretrained network with millions of learned weights (e.g. MobileNet, ~14 MB). A published page cannot download those weights, so this lab uses fixed, hand-chosen filters and stops at the feature vector. In a full PyTorch version the filters are learned and a classifier head names the object.</p>
+<p><input type="file" id="cf" accept="image/*"> <button onclick="cSample()">Use sample image</button></p>
+<p><button onclick="cGo(cS-1)">◀ Back</button><button class="p" onclick="cGo(cS+1)">Next layer ▶</button><button onclick="cGo(7)">Show all</button> <span id="cl" class="mu"></span></p><div id="cb"></div></div>
+<div class="card"><b>What you are seeing</b><ul>
+<li><b>Neuron &amp; weights/biases:</b> each circle computes z = Σ w·a + b. Blue lines are positive weights, red are negative; brighter = stronger.</li>
+<li><b>Activation functions:</b> ReLU (a = max(0, z)) in hidden layers; softmax turns the 10 output scores into probabilities that sum to 100%.</li>
+<li><b>Loss:</b> cross-entropy L = −ln(p of the correct digit). A confident right answer gives a tiny loss; a confident wrong one gives a huge loss.</li>
+<li><b>Backpropagation:</b> the chain rule sends the error δ backward, layer by layer, so every weight learns how much it contributed to the mistake.</li>
+<li><b>Gradient descent:</b> w ← w − η·∂L/∂w. A small η means careful steps, a big η risks overshooting. Try both and train again.</li>
+<li><b>Epochs &amp; batches:</b> each epoch here is 50 mini-batches of 16 noisy digit images; weights update once per batch. The curves compare training and validation loss to watch for overfitting.</li></ul>
+<p class="mu">This is a compact version of the proposal’s idea: a small fully connected network (input → 10 → 8 → 10) on tiny digit glyphs whose input size you choose (instead of 784 → 128 → 64 → 10 on MNIST), so the whole network fits on screen and runs without a server. The mathematics is identical.</p></div>
+</div>
+<script>
+const F="01110 10001 10011 10101 11001 10001 01110|00100 01100 00100 00100 00100 00100 01110|01110 10001 00001 00010 00100 01000 11111|11110 00001 00001 01110 00001 00001 11110|00010 00110 01010 10010 11111 00010 00010|11111 10000 11110 00001 00001 10001 01110|00110 01000 10000 11110 10001 10001 01110|11111 00001 00010 00100 01000 01000 01000|01110 10001 10001 01110 10001 10001 01110|01110 10001 10001 01111 00001 00010 01100".split("|").map(s=>s.replace(/ /g,"").split("").map(Number));
+const $=id=>document.getElementById(id),f=v=>v.toFixed(3),cnt=[35,10,8,10],ly=(n,j)=>180+(j-(n-1)/2)*30,cl=o=>JSON.parse(JSON.stringify(o));
+let GW=5,GH=7,G=F,buildGrid,xs=[],tgts=[3],cur=0;const samp=(c,p)=>G[c].map(v=>Math.random()<p?1-v:v);
+let W,B,P,eta=.1,x=G[3].slice(),tgt=3,step=0,sel=[1,0],applied=false,fw,fw2,gr,training=false,tm=null,H={t:[],v:[],a:[]};
+const mkVal=()=>Array.from({length:300},(_,i)=>[samp(i%10,.08),i%10]);let VAL=mkVal();
+const rnd=()=>Math.sqrt(-2*Math.log(Math.random()||1e-9))*Math.cos(6.2832*Math.random());
+function init(){W=[];B=[];for(let l=1;l<4;l++){W.push(Array.from({length:cnt[l]},()=>Array.from({length:cnt[l-1]},()=>rnd()*Math.sqrt(2/cnt[l-1]))));B.push(Array(cnt[l]).fill(0))}H={t:[],v:[],a:[]}}
+function fwd(inp){const a=[inp],z=[];for(let l=0;l<3;l++){const zl=W[l].map((r,j)=>r.reduce((s,w,i)=>s+w*a[l][i],B[l][j]));z.push(zl);if(l<2)a.push(zl.map(v=>Math.max(0,v)));else{const m=Math.max(...zl),e=zl.map(v=>Math.exp(v-m)),s=e.reduce((p,c)=>p+c);a.push(e.map(v=>v/s))}}return{a,z}}
+function bwd(o,y){const d=[];d[2]=o.a[3].map((p,k)=>p-(k==y?1:0));for(let l=1;l>=0;l--)d[l]=o.z[l].map((zv,j)=>zv>0?W[l+1].reduce((s,r,k)=>s+r[j]*d[l+1][k],0):0);return{d,gW:W.map((M,l)=>M.map((r,j)=>r.map((_,i)=>d[l][j]*o.a[l][i])))}}
+function unapply(){if(applied){const c=cl(P);W=c[0];B=c[1];applied=false}}
+function doApply(){gr.gW.forEach((M,l)=>M.forEach((r,j)=>{r.forEach((v,i)=>W[l][j][i]-=eta*v);B[l][j]-=eta*gr.d[l][j]}));applied=true;fw2=fwd(x)}
+function run(){xs[cur]=x;tgts[cur]=tgt;unapply();P=cl([W,B]);fw=fwd(x);gr=bwd(fw,tgt);if(step>=8)doApply();render()}
+function go(s){s=Math.max(0,Math.min(8,s));if(s>=8&&!applied)doApply();if(s<8&&applied)unapply();step=s;render()}
+function play(){if(tm){clearInterval(tm);tm=null;$("pl").textContent="▶ Play";return}if(step>=8)go(0);$("pl").textContent="⏸ Pause";tm=setInterval(()=>{if(step>=8)play();else go(step+1)},+$("sp").value)}
+const Z=()=>[W.map(M=>M.map(r=>r.map(()=>0))),B.map(b=>b.map(()=>0))];
+function train(n){if(training)return;unapply();training=true;let e=0;$("st").textContent="Training…";
+(function L(){let tl=0;for(let b=0;b<50;b++){const[gw,gb]=Z();for(let k=0;k<16;k++){const c=Math.random()*10|0,o=fwd(samp(c,.06)),g=bwd(o,c);tl-=Math.log(o.a[3][c]+1e-12);g.d.forEach((dl,l)=>dl.forEach((dv,j)=>{gb[l][j]+=dv;g.gW[l][j].forEach((v,i)=>gw[l][j][i]+=v)}))}
+W.forEach((M,l)=>M.forEach((r,j)=>{B[l][j]-=eta*gb[l][j]/16;r.forEach((_,i)=>r[i]-=eta*gw[l][j][i]/16)}))}
+let vl=0,ok=0;VAL.forEach(([v,c])=>{const p=fwd(v).a[3];vl-=Math.log(p[c]+1e-12);if(p.indexOf(Math.max(...p))==c)ok++});
+H.t.push(tl/800);H.v.push(vl/300);H.a.push(ok/3);chart();
+if(++e<n)requestAnimationFrame(L);else{training=false;run()}})()}
+function chart(){const n=H.t.length,mx=Math.max(...H.t,...H.v,.1),pt=a=>a.map((v,i)=>`${30+i*360/Math.max(n-1,1)},${105-v/mx*90}`).join(" ");
+$("ch").innerHTML=`<polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${pt(H.t)}"/><polyline fill="none" stroke="var(--neg)" stroke-width="2" points="${pt(H.v)}"/><line x1="30" y1="105" x2="390" y2="105" stroke="var(--bd)"/><text x="2" y="18" font-size="10" fill="var(--mu)">${mx.toFixed(2)}</text><text x="2" y="105" font-size="10" fill="var(--mu)">0</text><text x="30" y="118" font-size="10" fill="var(--mu)">epochs →</text>`;
+if(n)$("st").textContent=`Epoch ${n} · train loss ${f(H.t[n-1])} · validation loss ${f(H.v[n-1])} · validation accuracy ${H.a[n-1].toFixed(1)}%`}
+const NAR=[
+["Step 0 · Input layer",()=>`Your drawing is ${GW}×${GH} = ${cnt[0]} pixels (1 = ink, 0 = blank). Each pixel is one input neuron. Press <b>Next</b> to send the image forward.`],
+["Step 1 · Forward: hidden layer 1",()=>`Each of the 10 neurons takes all ${cnt[0]} pixels, multiplies each by its own weight, adds a bias and sums: z = Σ w·a + b. ReLU then keeps positive values and zeroes negatives. Brighter neuron = larger activation.`],
+["Step 2 · Forward: hidden layer 2",()=>`Same calculation, but the inputs are now the 10 activations from layer 1. Deeper layers combine simple features into more complex ones.`],
+["Step 3 · Forward: output + softmax",()=>{const p=fw.a[3],k=p.indexOf(Math.max(...p));return`The 10 output scores z go through softmax, p = eᶻ / Σeᶻ, giving probabilities. The network predicts <b>${k}</b> with ${(p[k]*100).toFixed(1)}% confidence.`}],
+["Step 4 · Loss",()=>`The correct label is <b>${tgt}</b> (green ring). Cross-entropy loss L = −ln(p${tgt}) = −ln(${f(fw.a[3][tgt])}) = <b>${f(-Math.log(fw.a[3][tgt]+1e-12))}</b>. The lower the probability given to the right digit, the larger the loss.`],
+["Step 5 · Backprop: output layer",()=>`Arrows now flow backward. For softmax with cross-entropy the chain rule simplifies to δ = p − y. Red = δ > 0 (output too high), blue = δ < 0 (the correct digit was too low).`],
+["Step 6 · Backprop: hidden layer 2",()=>`δ = (Σ W·δ_next) × ReLU′(z). The error travels back through the same weights. Neurons that were off (z ≤ 0) have ReLU′ = 0, so they receive no blame and get no update.`],
+["Step 7 · Backprop: hidden layer 1",()=>`The same rule once more. Now every neuron knows its δ, so every weight’s gradient is simply ∂L/∂w = δ(this neuron) × a(input to that weight).`],
+["Step 8 · Gradient descent update",()=>{const a=fw.a[3][tgt],b=fw2.a[3][tgt];return`Every weight and bias moves a small step against its gradient: w_new = w_old − η·∂L/∂w with η = ${eta}. For this one image, p(${tgt}) goes ${(a*100).toFixed(1)}% → <b>${(b*100).toFixed(1)}%</b> and loss ${f(-Math.log(a+1e-12))} → <b>${f(-Math.log(b+1e-12))}</b>. Step back and forth to compare the weights before and after.`}]];
+function insp(){const[l,j]=sel,a0=fw.a[l-1],w=P[0][l-1][j],b=P[1][l-1][j],z=fw.z[l-1][j];
+const top=w.map((wi,i)=>[wi,a0[i]]).sort((p,q)=>Math.abs(q[0]*q[1])-Math.abs(p[0]*p[1])).slice(0,3).map(t=>`(${f(t[0])}×${f(t[1])})`).join(" + ");
+let h=`<b>${["","Hidden 1","Hidden 2","Output"][l]} · neuron ${j}</b><br>`;
+if(step>=l)h+=`z = Σ w·a + b<br>= ${top} + … ${w.length-3} more terms + (b = ${f(b)})<br>= <b>${f(z)}</b><br>`+(l<3?`ReLU(z) = <b>${f(fw.a[l][j])}</b>`:`softmax → p = <b>${(fw.a[3][j]*100).toFixed(1)}%</b>`);else h+="Not computed yet. Press Next.";
+if(step>=8-l&&step>=5){const d=gr.d[l-1][j];h+=`<br><br>δ = ∂L/∂z = <b>${f(d)}</b> and ∂L/∂b = ${f(d)}`;
+if(step>=8){let bi=0;a0.forEach((v,i)=>{if(Math.abs(v)>Math.abs(a0[bi]))bi=i});const g=d*a0[bi];h+=`<br>Weight from input #${bi}: ∂L/∂w = δ·a = ${f(g)}<br>w_new = ${f(w[bi])} − ${eta}×(${f(g)}) = <b>${f(W[l-1][j][bi])}</b>`}}return h}
+function draw(){const ex=[98,250,400],tx=[250,400,560];let s="";
+const act=e=>step==8||(step>=1&&step<=3&&step-1==e)||(step>=5&&step<=7&&7-step==e);
+for(let e=0;e<3;e++){const A=act(e),c=A?(step>=5&&step<8?"bk":"fl"):"",m=Math.max(...W[e].flat().map(Math.abs))||1;
+if(e==0){const nr=W[0].map(r=>Math.hypot(...r)),mn=Math.max(...nr);W[0].forEach((r,j)=>{const q=r.reduce((u,w,i)=>u+w*x[i],0);s+=`<line class="${c}" x1="98" y1="180" x2="239" y2="${ly(10,j)}" stroke="${q>=0?"var(--pos)":"var(--neg)"}" stroke-width="1.5" stroke-opacity="${(.1+.8*nr[j]/mn)*(A?1:.3)}"/>`})}
+else W[e].forEach((r,j)=>r.forEach((w,i)=>{s+=`<line class="${c}" x1="${ex[e]+11}" y1="${ly(cnt[e],i)}" x2="${tx[e]-11}" y2="${ly(cnt[e+1],j)}" stroke="${w>0?"var(--pos)":"var(--neg)"}" stroke-opacity="${(.08+.9*Math.abs(w)/m)*(A?1:.3)}"/>`}))}
+const cz=Math.min(80/GW,130/GH);x.forEach((v,i)=>{s+=`<rect x="${14+i%GW*cz}" y="${180-GH*cz/2+(i/GW|0)*cz}" width="${cz-1}" height="${cz-1}" rx="1" fill="var(--ac)" fill-opacity="${v?1:.08}"/>`});
+for(let l=1;l<4;l++)for(let j=0;j<cnt[l];j++){let fill="var(--bd)",op=1;
+if(step>=8-l&&step>=5){const d=gr.d[l-1][j],m=Math.max(...gr.d[l-1].map(Math.abs))||1;fill=d>0?"var(--neg)":"var(--pos)";op=.15+.85*Math.abs(d)/m}
+else if(step>=l){const a=fw.a[l][j],m=Math.max(...fw.a[l])||1;fill="var(--ac)";op=.12+.88*a/m}
+const on=sel[0]==l&&sel[1]==j,ring=l==3&&j==tgt&&step>=4;
+s+=`<circle cx="${tx[l-1]}" cy="${ly(cnt[l],j)}" r="11" fill="${fill}" fill-opacity="${op}" stroke="${ring?"#16a34a":on?"var(--tx)":"var(--mu)"}" stroke-width="${ring||on?3:1}" onclick="pick(${l},${j})" onmousemove="tipN(event,${l},${j})" onmouseleave="tipOff()"/>`;
+if(l==3)s+=`<text x="580" y="${ly(10,j)+4}" font-size="12" fill="var(--tx)">${j}${step>=3?" · "+(fw.a[3][j]*100).toFixed(0)+"%":""}</text>`}
+[["Input ("+cnt[0]+")",56],["Hidden 1 (10)",250],["Hidden 2 (8)",400],["Output (10)",590]].forEach(([t,px])=>s+=`<text x="${px}" y="20" font-size="12" text-anchor="middle" fill="var(--mu)">${t}</text>`);
+$("nn").innerHTML=s}
+function pick(l,j){sel=[l,j];render()}
+function render(){draw();$("nt").textContent=NAR[step][0];$("nb").innerHTML=NAR[step][1]();$("ib").innerHTML=insp();$("sl").textContent=`step ${step} / 8`;
+[...$("g").children].forEach((c,i)=>c.className=x[i]?"c on":"c");const p=fw.a[3],k=p.indexOf(Math.max(...p));
+$("pr").innerHTML=`Selected digit #${cur+1}: prediction <b>${k}</b> (${(p[k]*100).toFixed(0)}%)`;const ps=xs.map(v=>{const q=fwd(v).a[3];return q.indexOf(Math.max(...q))});$("num").innerHTML=`Number read: <b style="font-size:24px;letter-spacing:4px">${ps.join("")}</b>`;$("sl2").innerHTML=xs.map((v,i)=>`<button${i==cur?' class="p"':""} onclick="slot(${i})">#${i+1} → ${ps[i]}</button>`).join("")+` <button onclick="addD(1)">+ digit</button><button onclick="addD(-1)">− digit</button>`;$("ev").textContent=eta.toFixed(2)}
+function load(k){x=G[k].slice();tgt=k;$("tg").value=k;run()}
+function noise(){for(let n=0;n<3;n++){const i=Math.random()*cnt[0]|0;x[i]=1-x[i]}run()}
+function clr(){x=x.map(()=>0);run()}
+function reinit(){unapply();init();chart();$("st").textContent="Random weights. Train to see it learn.";run()}
+function tipShow(e,h){const t=$("tip");t.innerHTML=h;t.style.display="block";t.style.left=Math.min(e.clientX+14,innerWidth-300)+"px";t.style.top=Math.min(e.clientY+14,innerHeight-200)+"px"}
+function tipOff(){$("tip").style.display="none"}
+function tipN(e,l,j){const w=W[l-1][j],a0=fw.a[l-1],tt=w.map((wi,i)=>[i,wi*a0[i]]).sort((p,q)=>Math.abs(q[1])-Math.abs(p[1])).slice(0,3).map(t=>`input ${t[0]}: ${f(t[1])}`).join("<br>");
+tipShow(e,`<b>${["","Hidden 1","Hidden 2","Output"][l]} · neuron ${j}${l==3?" (digit "+j+")":""}</b><br>z = ${f(fw.z[l-1][j])}, bias ${f(B[l-1][j])}<br>a = ${f(fw.a[l][j])}<br><span class="mu">strongest contributions:</span><br>${tt}`)}
+(function(){const g=$("g");let drag=0,pv=1;buildGrid=()=>{g.innerHTML="";g.style.setProperty("--gw",GW);g.style.setProperty("--cs",Math.max(14,Math.min(30,Math.floor(240/GW)))+"px");for(let i=0;i<GW*GH;i++){const d=document.createElement("div");d.className="c";d.dataset.i=i;g.appendChild(d)}};buildGrid();
+const hit=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.dataset&&t.dataset.i!=null&&x[+t.dataset.i]!=pv){x[+t.dataset.i]=pv;run()}};
+g.onpointerdown=e=>{if(e.target.dataset.i==null)return;pv=1-x[+e.target.dataset.i];drag=1;hit(e)};g.onpointermove=e=>{if(drag)hit(e)};addEventListener("pointerup",()=>drag=0);
+for(let k=0;k<10;k++){$("dg").innerHTML+=`<button onclick="load(${k})">${k}</button>`;$("tg").innerHTML+=`<option>${k}</option>`}
+$("tg").value=3;$("tg").onchange=e=>{tgt=+e.target.value;run()};$("er").oninput=e=>{eta=+e.target.value;run()};
+init();run();train(40)})();
+</script>
+<script>
+function slot(i){xs[cur]=x;tgts[cur]=tgt;cur=i;x=xs[i];tgt=tgts[i];$("tg").value=tgt;run()}
+function addD(d){xs[cur]=x;tgts[cur]=tgt;if(d>0){if(xs.length<8){xs.push(x.map(()=>0));tgts.push(0);slot(xs.length-1)}}else if(xs.length>1){xs.pop();tgts.pop();cur=Math.min(cur,xs.length-1);x=xs[cur];tgt=tgts[cur];$("tg").value=tgt;run()}}
+function loadNum(){const d=[...$("nm").value].filter(c=>c>="0"&&c<="9").slice(0,8).map(Number);if(!d.length)return;tgts=d;xs=d.map(k=>G[k].slice());cur=0;x=xs[0];tgt=d[0];$("tg").value=tgt;run()}
+function resize(){if(training)return;GW=Math.max(4,Math.min(16,+$("gw").value||5));GH=Math.max(4,Math.min(16,+$("gh").value||7));$("gw").value=GW;$("gh").value=GH;G=F.map(g=>{const o=[];for(let r=0;r<GH;r++)for(let c=0;c<GW;c++)o.push(g[(r*7/GH|0)*5+(c*5/GW|0)]);return o});cnt[0]=GW*GH;tgts[cur]=tgt;xs=tgts.map(t=>G[t].slice());x=xs[cur];VAL=mkVal();buildGrid();reinit();train(40)}
+const K1=[["Vertical edges (Sobel-x)",[-1,0,1,-2,0,2,-1,0,1]],["Horizontal edges (Sobel-y)",[-1,-2,-1,0,0,0,1,2,1]],["Blur (average)",Array(9).fill(1/9)],["Sharpen",[0,-1,0,-1,4,-1,0,-1,0]]];
+const K2=[["Diagonal /",[0,1,2,-1,0,1,-2,-1,0]],["Diagonal \\",[2,1,0,1,0,-1,0,-1,-2]],["Blob detector",[-1,-1,-1,-1,8,-1,-1,-1,-1]],["Smooth",Array(9).fill(1/9)]];
+let C={},cS=1;
+const kt=k=>'<span class="mono">'+[0,3,6].map(i=>k.slice(i,i+3).map(v=>v.toFixed(1)).join(" ")).join("<br>")+'</span>';
+function conv(ins,w,h,k){const o=new Float32Array(w*h);for(let py=0;py<h;py++)for(let px=0;px<w;px++){let s=0;for(const m of ins)for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){const yy=py+dy,xx=px+dx;if(yy>=0&&yy<h&&xx>=0&&xx<w)s+=m[yy*w+xx]*k[(dy+1)*3+dx+1]}o[py*w+px]=s/ins.length}return o}
+function pool(m,w,h){const W2=w/2,o=new Float32Array(W2*h/2);for(let py=0;py<h/2;py++)for(let px=0;px<W2;px++)o[py*W2+px]=Math.max(m[2*py*w+2*px],m[2*py*w+2*px+1],m[(2*py+1)*w+2*px],m[(2*py+1)*w+2*px+1]);return o}
+function cv(a,w,h,sz,sh){const c=document.createElement("canvas");c.width=w;c.height=h;c.style.cssText=`width:${sz}px;height:${sh||sz}px;image-rendering:pixelated;border:1px solid var(--bd);border-radius:4px`;const g=c.getContext("2d"),d=g.createImageData(w,h);let mn=1e9,mx=-1e9;for(const v of a){if(v<mn)mn=v;if(v>mx)mx=v}const r=mx-mn||1;for(let i=0;i<w*h;i++){const v=255*(a[i]-mn)/r;d.data.set([v,v,v,255],i*4)}g.putImageData(d,0,0);return c}
+const lab=(e,t)=>{const d=document.createElement("div");d.style.cssText="text-align:center;font-size:11px;color:var(--mu)";d.append(e);d.insertAdjacentHTML("beforeend",'<div style="max-width:140px;margin:auto">'+t+'</div>');return d};
+const rl=m=>m.map(v=>Math.max(0,v));
+const ST=[
+["Input image becomes numbers","The picture is resized to 40×40 and turned to grayscale. Each pixel is a number from 0 (black) to 1 (white). The CNN only ever sees this grid of numbers.",()=>[[C.t,"your image"],[cv(C.g,40,40,120),"grayscale 40×40"]]],
+["Convolution layer 1: 4 filters of 3×3","Each 3×3 filter slides over the image. At every position it multiplies 9 pixels by 9 weights and adds them up: out = Σ w·pixel. Different filters respond to edges, smoothness or sharpness. 4 filters give 4 feature maps of 40×40 (brightness is normalised per map).",()=>C.c1.map((m,i)=>[cv(m,40,40,96),K1[i][0]+"<br>"+kt(K1[i][1])])],
+["ReLU","Negative responses are set to zero, a = max(0, z). Only the places where a filter really fired stay bright.",()=>C.r1.map((m,i)=>[cv(m,40,40,96),K1[i][0]])],
+["Max pooling 2×2","Each 2×2 block is replaced by its largest value, so 40×40 shrinks to 20×20. Strong features survive, and the network becomes tolerant to small shifts.",()=>C.p1.map((m,i)=>[cv(m,20,20,96),K1[i][0]])],
+["Convolution layer 2: 4 filters over 4 channels","Now each filter slides over all 4 maps at once and adds the results, combining simple edges into richer patterns (corners, curves, blobs). Output: 4 maps of 20×20.",()=>C.c2.map((m,i)=>[cv(m,20,20,96),K2[i][0]+"<br>"+kt(K2[i][1])])],
+["ReLU","Again, negative values become zero.",()=>C.r2.map((m,i)=>[cv(m,20,20,96),K2[i][0]])],
+["Max pooling 2×2","20×20 shrinks to 10×10. These 4 small maps are the CNN’s compact description of the image.",()=>C.p2.map((m,i)=>[cv(m,10,10,96),K2[i][0]])],
+["Flatten and feature summary","The 4 maps of 10×10 are flattened into one vector of 400 numbers. In a full CNN this vector feeds dense layers and a softmax that outputs class probabilities (cat, dog, wall…). That last step needs weights trained on millions of labelled images, which this page cannot download, so the pipeline stops here.",()=>{const fl=C.p2.flatMap(m=>[...m]),mn=C.p2.map(m=>m.reduce((a,v)=>a+v,0)/m.length),mx=Math.max(...mn)||1,b=document.createElement("div");b.style.cssText="text-align:left";b.innerHTML=mn.map((v,i)=>`<div class="mono">${K2[i][0]}</div><div style="height:8px;width:${v/mx*180}px;background:var(--ac);border-radius:4px"></div>`).join("");return[[cv(fl,400,1,360,16),"flattened vector: 400 numbers"],[b,"mean activation per final map"]]}]];
+function cRender(){const b=$("cb");b.innerHTML="";ST.slice(0,cS+1).forEach((s,i)=>{const d=document.createElement("div");d.className="stg";d.innerHTML=`<b>${i}. ${s[0]}</b><div class="mu">${s[1]}</div>`;const m=document.createElement("div");m.className="mp";s[2]().forEach(([e,t])=>m.append(lab(e,t)));d.append(m);b.append(d)});$("cl").textContent=`layer ${cS} / 7`}
+function cGo(n){cS=Math.max(0,Math.min(7,n));cRender()}
+function cLoad(src){const t=document.createElement("canvas");t.width=t.height=120;const g=t.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,120,120);g.drawImage(src,0,0,120,120);t.style.cssText="width:120px;height:120px;border:1px solid var(--bd);border-radius:4px";const s=document.createElement("canvas");s.width=s.height=40;const h=s.getContext("2d");h.drawImage(t,0,0,40,40);const d=h.getImageData(0,0,40,40).data,gy=new Float32Array(1600);for(let i=0;i<1600;i++)gy[i]=(.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2])/255;const c1=K1.map(k=>conv([gy],40,40,k[1])),r1=c1.map(rl),p1=r1.map(m=>pool(m,40,40)),c2=K2.map(k=>conv(p1,20,20,k[1])),r2=c2.map(rl),p2=r2.map(m=>pool(m,20,20));C={t,g:gy,c1,r1,p1,c2,r2,p2};cRender()}
+function cSample(){const c=document.createElement("canvas");c.width=c.height=160;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,160,160);g.fillStyle="#111";g.beginPath();g.arc(52,55,30,0,6.3);g.fill();g.fillStyle="#777";g.fillRect(92,88,52,52);g.strokeStyle="#222";g.lineWidth=7;g.beginPath();g.moveTo(10,150);g.lineTo(80,95);g.stroke();cLoad(c)}
+$("cf").onchange=e=>{const fl=e.target.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>cLoad(im);im.src=r.result};r.readAsDataURL(fl)};
+cSample();
+</script></body></html>

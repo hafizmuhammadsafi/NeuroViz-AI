@@ -1,167 +1,91 @@
 # NeuroViz AI — Interactive Neural Network Learning and Visualization Studio
 
-**Course:** Artificial Neural Networks & Deep Learning (ANN & DL)  
-**Level:** BS Artificial Intelligence, 5th semester  
-**Version:** 1.0.0
+Semester project for *Artificial Neural Networks & Deep Learning* (BS Artificial Intelligence).
 
-NeuroViz AI is an educational local web application that helps students explore ANN computations, a small backpropagation training example, activation functions, and major-stage activation outputs from pretrained ResNet18.
+| Module | What it does | Needs backend? |
+|---|---|---|
+| **ANN Explorer** (`/ann.html`) | Custom named inputs, hidden layers, activations; step-by-step forward propagation; activation-function graphs; training with loss/accuracy curves; backprop inspector; prediction. Dark "glowing network" view: cyan = positive weight, orange = negative, white brightness = activation. **Hover** any neuron (z, bias, a, strongest terms) or connection (w, x, w·x). | No |
+| **Digit Visualizer** (`/digit.html`) | Draw a digit on a grid of any size (4–16); forward pass, loss, backprop, weight update, same glowing style, hover on neurons; small CNN lab with fixed filters | No |
+| **CNN Explorer** (`/cnn.html`) | Upload a JPG/PNG to a **real pretrained ResNet18**. A **network view** (input with kernel marker, stacked feature-map volumes, flatten strip, fully-connected links, softmax outputs) is built from **your image's own activations**. **Hover** any feature map, the kernel, a flatten cell, a connection or an output to see its values and details (including the real learned 7x7 conv1 filter). Also: preprocessing steps, 13-stage execution replay, layer inspector, feature-map explorer, top-5, Grad-CAM. | Yes |
 
-## Included modules
+## 1. Requirements
+Python 3.10+, about 1 GB free disk, internet on the first run (ResNet18 weights, ~45 MB, are downloaded once and cached by torchvision). No GPU needed.
 
-- **Dashboard:** overview and module shortcuts.
-- **ANN forward trace:** configure layer sizes, input vector, activation and seed; inspect the weighted sums and outputs of each layer.
-- **XOR training demo:** a small NumPy multilayer perceptron trained with backpropagation. Shows predictions and a loss curve.
-- **Activation lab:** compare sigmoid, ReLU, tanh and Leaky ReLU as the input changes.
-- **CNN explorer:** upload a PNG/JPEG, run pretrained ResNet18, see top-5 ImageNet predictions and major stage tensor shapes.
-- **Feature map inspection:** request actual activation channels from spatial ResNet stages and view their display-normalized maps.
-
-> **CNN setup note:** PyTorch and torchvision are optional dependencies. If they are unavailable, the web app and ANN modules still run; the CNN status endpoint will report the import issue. The first successful CNN run may download pretrained model weights.
-
-## Requirements
-
-- Python 3.10+ recommended
-- pip
-- Internet connection for installing dependencies and first-time ResNet18 pretrained weights download
-- CPU is supported; GPU is not required
-- A modern browser
-
-## Setup and launch
-
-### Linux / macOS
-
-From the project directory:
-
+## 2. Install
 ```bash
 cd NeuroViz_AI/backend
-
-python3 -m venv .venv
-source .venv/bin/activate
-
+python -m venv .venv
+# Windows:  .venv\Scripts\activate        Linux/macOS:  source .venv/bin/activate
+# optional, smaller CPU-only PyTorch (run this BEFORE the next line):
+# pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
-
-python -m uvicorn app.main:app --reload
+python scripts/download_weights.py      # optional: pre-download the weights
 ```
 
-Open **http://127.0.0.1:8000**.
-
-### Windows PowerShell
-
-```powershell
-cd backend
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
-
-If PowerShell blocks activation, you can activate for the current terminal session with:
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-```
-
-## Optional: install PyTorch/torchvision separately
-
-The versions and install command for PyTorch depend on OS, Python version, and GPU. If the bundled requirements install fails on torch/torchvision, install the matching build from the official PyTorch installation selector, then run:
-
+## 3. Run
 ```bash
-pip install fastapi uvicorn numpy pillow matplotlib python-multipart
+cd NeuroViz_AI/backend
+uvicorn app.main:app --reload --port 8000
+```
+Open http://localhost:8000 . The ANN and Digit pages also work by opening their HTML files directly; the CNN page needs the server because it calls `/api/cnn/...`.
+
+## 4. Tests
+```bash
+cd NeuroViz_AI/backend
+pip install -r requirements-dev.txt
+pytest -q
+```
+Tests use random weights (`NEUROVIZ_WEIGHTS=random`, no download). They check shapes, hooks, endpoints, validation, filters and Grad-CAM, not accuracy.
+
+## 5. Using the CNN network view
+1. Drop an image and press **Run CNN**. The model runs once; the trace is kept in memory (15 min).
+2. The **Network view** appears: each coloured stack is one stage and shows the 5 most active real feature maps *of your image*. Different images give different stacks, flatten strip and output links.
+3. **Hover** (all values are real):
+   * input image or the yellow kernel marker (marker is enlarged; shows the conv1 filter of the most active channel);
+   * a feature map: layer, shape, min/max/mean, a large view, and for Conv+ReLU / Max-pool stacks the **learned 7x7 filter** that produced it with its red-channel weights;
+   * a flatten cell: the pooled value and the layer-4 map it was averaged from;
+   * a fully-connected line: feature value x weight = contribution (8 strongest of 512 features drawn);
+   * an output neuron: logit and softmax score.
+4. Use **Play / Next / Prev** to replay the stages; stack borders turn blue (processing) then green (completed). Click any stage in the strip for the full layer inspector.
+
+## 6. Structure
+```
+backend/app/main.py                 FastAPI app + static frontend
+backend/app/routes/cnn.py           /api/cnn endpoints
+backend/app/services/cnn_engine.py  ResNet18 load, preprocessing, forward-hook trace, feature maps, filters, Grad-CAM
+backend/app/services/cnn_docs.py    predefined layer explanations (no external LLM)
+backend/app/utils/validation.py     upload validation (type, size, real decode, dimensions)
+backend/app/utils/trace_store.py    in-memory traces, 15 min expiry, max 6
+backend/tests/test_api.py           smoke tests
+frontend/index.html, ann.html, digit.html, cnn.html   no build step
 ```
 
-Check CNN availability at `http://127.0.0.1:8000/api/cnn/status`.
+## 7. API
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/cnn/model-info` | architecture, parameters, explanations (no weights needed) |
+| POST | `/api/cnn/predict` | upload image, one real forward pass; returns top-5, shapes, preprocessing, `trace_id` |
+| GET | `/api/cnn/trace/{id}/layer/{layer}` | stats, shapes, per-layer extras (flatten vector, fc edges, blocks...) |
+| GET | `/api/cnn/trace/{id}/layer/{layer}/feature-map/{ch}?size=&cmap=` | one channel as PNG |
+| GET | `/api/cnn/conv1-filter/{ch}` | one learned 7x7x3 filter (image + numbers) |
+| POST | `/api/cnn/gradcam` | `{trace_id, class_index?}` returns heatmap |
 
-## Use the modules
+## 8. How the CNN visualization stays honest
+* One forward pass with `register_forward_hook` on `conv1, bn1, relu, maxpool, layer1-4, avgpool, fc`, plus hooks inside every residual block. Outputs are cloned because ReLU and the residual add work in place.
+* Animation and hovering replay the stored trace; the model is not re-run.
+* Only selected channels are rendered as PNG; raw tensors are never sent to the browser.
+* Stacks show the 5 most active maps per stage (not all channels); the feature-map explorer lists all.
+* The kernel marker is drawn larger than true scale. The fully-connected view draws the 8 strongest of 512 features and the top-5 of 1000 classes.
+* The max-pooling example (2x2 over a real 4x4 patch) is labelled illustrative; the model uses 3x3, stride 2.
+* Feature maps are min-max scaled per map for display only.
+* ResNet18 knows only 1000 ImageNet classes. Softmax scores are not guaranteed calibrated probabilities. Grad-CAM is a visual hint, not proof of reasoning.
 
-### ANN Explorer
+## 9. Troubleshooting
+* **"Could not run the model" (503):** check internet on first run, or run `python scripts/download_weights.py`; read the terminal log.
+* **Blank CNN page / "Could not load model info":** you opened `cnn.html` as a file. Use http://localhost:8000/cnn.html.
+* **Slow first prediction:** weight download plus model load; later runs take about a second on CPU.
+* **Tooltips lag on slow machines:** the first hover on a map fetches its filter; later hovers are cached.
+* **FastAPI `pattern` error:** run `pip install -U fastapi pydantic`.
 
-1. Open the ANN Explorer.
-2. Configure layer sizes as comma-separated integers, for example `2,4,2`.
-3. Enter exactly as many input values as the first layer size, e.g. `0.4,0.8`.
-4. Select a hidden activation and seed.
-5. Trace the forward pass. Layer weights and biases are initialized deterministically from the seed for reproducibility.
-
-The final layer is linear in this trace and the displayed softmax distribution is calculated from its logits.
-
-### XOR training
-
-The training demo uses four XOR samples and a small network `2 → 8 → 1`. It trains with mean-squared-error and gradient descent, and reports final predictions and the loss curve. This is separate from the configurable forward trace.
-
-### Activation Lab
-
-Move the slider to see the numeric values for sigmoid, ReLU, tanh and Leaky ReLU. The graph plots these functions over a range of inputs.
-
-### CNN Explorer
-
-1. Select or drag a PNG/JPEG image (8 MB maximum).
-2. Run CNN inference.
-3. Inspect the top-5 ImageNet predictions.
-4. Select a spatial stage and request a channel activation map.
-
-The model is ResNet18 pretrained on ImageNet-1K. It can only classify within its trained classes; it does not recognize arbitrary categories. Softmax scores are not necessarily calibrated confidence estimates. The feature-map visualization rescales values for display only.
-
-## API endpoints
-
-- `GET /api/health`
-- `POST /api/ann/trace`
-- `POST /api/ann/train`
-- `GET /api/ann/activation-functions`
-- `GET /api/cnn/status`
-- `GET /api/cnn/model-info`
-- `POST /api/cnn/predict` (multipart upload, field name `file`)
-- `GET /api/cnn/trace/{trace_id}/feature-map/{layer}/{channel}`
-
-Swagger API documentation is available at `http://127.0.0.1:8000/docs`.
-
-## Project structure
-
-```text
-NeuroViz_AI/
-├── README.md
-├── run_linux.sh
-├── run_windows.bat
-├── backend/
-│   ├── requirements.txt
-│   └── app/
-│       ├── main.py
-│       ├── routes/
-│       │   ├── ann.py
-│       │   └── cnn.py
-│       └── services/
-│           ├── ann_engine.py
-│           └── cnn_engine.py
-└── frontend/
-    ├── index.html
-    ├── style.css
-    └── app.js
-```
-
-## Limitations / future improvements
-
-- Grad-CAM is planned but not implemented in this starter release.
-- The CNN architecture display is a major-stage overview, not a full graph of every internal ResNet operation.
-- ANN trace and XOR training are separate demonstrations.
-- The ANN forward trace uses deterministic randomly initialized weights, not a trained model.
-- No user accounts, database, or permanent uploaded-image storage are included.
-- Trace tensors are held in process memory and are lost when the server restarts; a trace cleanup/expiry policy is a production improvement.
-- This is a teaching tool. Classification outputs may be wrong and should not be used for consequential decisions.
-
-## Troubleshooting
-
-- **CNN says unavailable:** inspect `/api/cnn/status`; torch/torchvision may be missing or incompatible. Install a matching pair from the official PyTorch installer.
-- **Model download fails:** check internet connectivity and retry. Pretrained weights download on first use.
-- **Port is busy:** run `uvicorn app.main:app --reload --port 8001` and open port 8001.
-- **Upload fails:** use PNG or JPEG and keep file size at or below 8 MB.
-- **ANN input mismatch:** the number of comma-separated values must equal the first layer size.
-
-## Academic note
-
-Use this project to learn, verify calculations, document implementation choices, and prepare to explain the concepts in your own words. Cite model and framework sources in your university report.
-
-
-## Interactive MLP/CNN Architecture Views (v1.1)
-
-The ANN forward-trace view now renders an SVG multilayer-perceptron diagram with neuron nodes and weighted connection lines based on the real deterministic trace returned by the backend. Layer stepping, replay, and speed controls highlight the current stage. Large layers are visually sampled to keep the diagram readable; the stage values still remain available in the trace detail.
-
-The CNN inference dashboard displays all captured major ResNet18 stages in a horizontal connected stage map. Select a stage or replay the pipeline to highlight it, then inspect the stage and request activation channels where available.
+## 10. Limitations / future work
+Plain HTML/JS frontend (no React/TypeScript build). The ANN runs client-side (no `/api/ann`). Hover shows the real learned filter for conv1-derived stacks only; deeper 3x3 filters are described but not drawn individually. The written report (UML, DFDs, literature review) is not included. The code was syntax-checked but the CNN backend was not run end-to-end in the authoring environment (no PyTorch available there): please run `pytest -q` first.

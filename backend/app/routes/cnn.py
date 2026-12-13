@@ -1,23 +1,84 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException
-from app.services import cnn_engine
-router=APIRouter()
-@router.get("/status")
-def status():
-    return {"available":cnn_engine.TORCH_AVAILABLE,"model":"ResNet18 pretrained on ImageNet","error":None if cnn_engine.TORCH_AVAILABLE else getattr(cnn_engine,"TORCH_ERROR","Not installed")}
-@router.post("/predict")
-def predict(file:UploadFile=File(...)):
-    if file.content_type not in ("image/jpeg","image/png","image/jpg"): raise HTTPException(400,"Upload a PNG or JPEG image")
+import logging
+
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
+
+from ..services import cnn_engine as E
+from ..utils.trace_store import store
+from ..utils.validation import ValidationError, read_image
+
+router = APIRouter()
+log = logging.getLogger("neuroviz.cnn")
+
+
+def _trace(tid: str):
     try:
-        data=file.file.read()
-        if len(data)>8*1024*1024: raise HTTPException(413,"Image must be 8 MB or smaller")
-        return cnn_engine.predict(data)
-    except HTTPException: raise
-    except Exception as e: raise HTTPException(400,str(e))
-@router.get("/trace/{trace_id}/feature-map/{layer}/{channel}")
-def fmap(trace_id:str,layer:str,channel:int):
-    try: return cnn_engine.feature_map(trace_id,layer,channel)
-    except KeyError as e: raise HTTPException(404,str(e))
-    except Exception as e: raise HTTPException(400,str(e))
+        return store.get(tid)
+    except KeyError:
+        raise HTTPException(404, "Trace not found or expired. Please run the image again.")
+
+
 @router.get("/model-info")
-def info():
-    return {"name":"ResNet18","family":"Residual CNN","dataset":"ImageNet-1K","classes":1000,"input":"RGB, model-specific preprocessing to 224x224","stages":["Conv1","BatchNorm","ReLU","MaxPool","Layer1","Layer2","Layer3","Layer4","Adaptive AvgPool","Fully Connected"]}
+def model_info():
+    return E.model_info()
+
+
+@router.post("/predict")
+def predict(file: UploadFile = File(...)):
+    """Validate the upload, run ONE real forward pass and keep the captured trace in memory."""
+    try:
+        img = read_image(file)
+    except ValidationError as e:
+        raise HTTPException(400, str(e))
+    try:
+        result, data = E.run_trace(img)
+    except Exception:
+        log.exception("inference failed")
+        raise HTTPException(503, "Could not run the model. On the first run an internet connection is needed to "
+                                 "download the pretrained weights (~45 MB). See the server log for details.")
+    result["trace_id"] = store.put(data)
+    log.info("trace %s created, top-1 = %s", result["trace_id"], result["top5"][0]["label"])
+    return result
+
+
+@router.get("/trace/{tid}/layer/{lid}")
+def layer(tid: str, lid: str):
+    try:
+        return E.layer_detail(_trace(tid), lid)
+    except KeyError:
+        raise HTTPException(404, "Unknown layer.")
+
+
+@router.get("/trace/{tid}/layer/{lid}/feature-map/{ch}")
+def feature_map(tid: str, lid: str, ch: int, size: int = Query(112, ge=16, le=448),
+                cmap: str = Query("viridis", pattern="^(viridis|gray)$")):
+    try:
+        png = E.feature_map_png(_trace(tid), lid, ch, size, cmap)
+    except (ValueError, IndexError) as e:
+        raise HTTPException(400, str(e))
+    return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=600"})
+
+
+class GradcamReq(BaseModel):
+    trace_id: str
+    class_index: int | None = Field(default=None, ge=0, le=999)
+
+
+@router.post("/gradcam")
+def gradcam(req: GradcamReq):
+    try:
+        return E.gradcam(_trace(req.trace_id), req.class_index)
+    except HTTPException:
+        raise
+    except Exception:
+        log.exception("gradcam failed")
+        raise HTTPException(500, "Grad-CAM failed. See the server log.")
+
+
+@router.get("/conv1-filter/{ch}")
+def conv1_filter(ch: int):
+    try:
+        return E.conv1_filter(ch)
+    except IndexError as e:
+        raise HTTPException(400, str(e))
