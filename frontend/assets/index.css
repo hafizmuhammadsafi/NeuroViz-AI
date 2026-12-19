@@ -1,0 +1,37 @@
+/* Homepage alignment only */
+.wrap {
+  margin-inline: auto;
+  text-align: center;
+}
+.hero {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+.hero > div:first-child {
+  width: 100%;
+}
+.hero p {
+  margin-inline: auto;
+}
+.cta,
+.chips {
+  justify-content: center;
+}
+.hv {
+  width: 100%;
+  max-width: 560px;
+}
+.sec p {
+  margin-inline: auto;
+}
+.mod .ic {
+  margin-inline: auto;
+}
+.mod ul {
+  padding-left: 0;
+  list-style-position: inside;
+}
+.flow div::before {
+  left: 50%;
+  transform: translateX(-50%);
+}

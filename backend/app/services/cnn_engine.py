@@ -47,14 +47,17 @@ def arch_model():
 
 
 def _k(v):
+    """Return the first element of a (h, w) tuple, or the value itself (kernel/stride/padding are square)."""
     return v[0] if isinstance(v, (tuple, list)) else v
 
 
 def _n(mod):
+    """Number of parameters in a module."""
     return sum(p.numel() for p in mod.parameters())
 
 
 def layer_meta(m):
+    """Describe the 13 stages shown in the UI (input .. softmax) from the real model's layers."""
     c, p, fc = m.conv1, m.maxpool, m.fc
     L = [
         dict(id="input", name="Input Image", type="Image", op="RGB pixels, H x W x 3", params={}),
@@ -93,6 +96,7 @@ def layer_meta(m):
 
 
 def model_info():
+    """Static model description plus beginner-friendly docs for every stage (no image needed)."""
     m = arch_model()
     layers = layer_meta(m)
     for l in layers:
@@ -107,18 +111,21 @@ def model_info():
 
 # ---------------------------------------------------------------- helpers
 def _png(img: Image.Image) -> bytes:
+    """Encode a PIL image as PNG bytes."""
     b = io.BytesIO()
     img.save(b, format="PNG")
     return b.getvalue()
 
 
 def _b64(img: Image.Image, max_side=256) -> str:
+    """PNG data-URI of a (downscaled copy of an) image, ready for an <img src>."""
     img = img.copy()
     img.thumbnail((max_side, max_side))
     return "data:image/png;base64," + base64.b64encode(_png(img)).decode()
 
 
 def _lut(anchors):
+    """Build a 256-entry RGB colour lookup table by interpolating between anchor colours."""
     a = np.array(anchors, dtype=np.float32)
     xs = np.linspace(0, 255, len(a))
     return np.stack([np.interp(np.arange(256), xs, a[:, i]) for i in range(3)], axis=1).astype(np.uint8)
@@ -129,6 +136,7 @@ JET = _lut([(0, 0, 128), (0, 0, 255), (0, 255, 255), (255, 255, 0), (255, 0, 0),
 
 
 def stats(a):
+    """min / max / mean / std of an array, rounded for display."""
     a = np.asarray(a)
     return {"min": round(float(a.min()), 4), "max": round(float(a.max()), 4),
             "mean": round(float(a.mean()), 4), "std": round(float(a.std()), 4)}
@@ -136,6 +144,7 @@ def stats(a):
 
 # ---------------------------------------------------------------- preprocessing
 def preprocess(img: Image.Image):
+    """Apply the exact ResNet18 preprocessing and return (crop, input tensor, step-by-step visuals)."""
     rgb = img.convert("RGB")
     resized = TF.resize(rgb, 256)
     crop = TF.center_crop(resized, 224)
@@ -216,6 +225,7 @@ def run_trace(img: Image.Image):
 
 
 def filters_png(model):
+    """Grid image of all 64 conv1 filters (each scaled to its own min-max for display)."""
     w = model.conv1.weight.detach().cpu().numpy()  # [64, 3, 7, 7]
     g = np.zeros((63, 63, 3), np.float32)
     for i in range(64):
@@ -226,6 +236,7 @@ def filters_png(model):
 
 
 def layer_detail(tr, lid):
+    """Real statistics and stage-specific extras for one layer of a captured trace."""
     if lid not in tr["shapes"]:
         raise KeyError(lid)
     model = get_model()
@@ -283,6 +294,7 @@ def layer_detail(tr, lid):
 
 
 def feature_map_png(tr, lid, ch, size=112, cmap="viridis"):
+    """PNG of one channel of a layer's output (min-max scaled for display only)."""
     out = tr["outs"].get(lid)
     if out is None or out.ndim != 4 or out.shape[2] < 2:
         raise ValueError("This layer has no 2-D feature maps.")
@@ -307,6 +319,7 @@ def conv1_filter(ch):
 
 # ---------------------------------------------------------------- Grad-CAM
 def gradcam(tr, class_index=None):
+    """Grad-CAM on layer4: gradient-weighted channel sum, ReLU, upsampled to 224x224 heat-map."""
     model = get_model()
     ci = int(tr["top5"][0]["class_index"] if class_index is None else class_index)
     x, store = tr["x"].clone(), {}

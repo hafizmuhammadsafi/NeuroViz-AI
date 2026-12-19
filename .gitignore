@@ -31,3 +31,7 @@ temp/
 
 # Model/cache files
 .cache/
+
+# Packaging / tooling
+*.egg-info/
+node_modules/

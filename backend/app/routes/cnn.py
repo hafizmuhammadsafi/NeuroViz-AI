@@ -1,3 +1,4 @@
+"""REST routes for the CNN Explorer (``/api/cnn/*``): upload, per-layer details, feature maps, Grad-CAM."""
 import logging
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
@@ -13,6 +14,7 @@ log = logging.getLogger("neuroviz.cnn")
 
 
 def _trace(tid: str):
+    """Fetch a stored trace or answer 404 (traces expire after 15 minutes)."""
     try:
         return store.get(tid)
     except KeyError:
@@ -21,6 +23,7 @@ def _trace(tid: str):
 
 @router.get("/model-info")
 def model_info():
+    """Architecture and explanations of ResNet18; works before any image is uploaded."""
     return E.model_info()
 
 
@@ -44,6 +47,7 @@ def predict(file: UploadFile = File(...)):
 
 @router.get("/trace/{tid}/layer/{lid}")
 def layer(tid: str, lid: str):
+    """Shapes, statistics and extras for one stage of a captured trace."""
     try:
         return E.layer_detail(_trace(tid), lid)
     except KeyError:
@@ -53,6 +57,7 @@ def layer(tid: str, lid: str):
 @router.get("/trace/{tid}/layer/{lid}/feature-map/{ch}")
 def feature_map(tid: str, lid: str, ch: int, size: int = Query(112, ge=16, le=448),
                 cmap: str = Query("viridis", pattern="^(viridis|gray)$")):
+    """PNG of one feature-map channel of a stage."""
     try:
         png = E.feature_map_png(_trace(tid), lid, ch, size, cmap)
     except (ValueError, IndexError) as e:
@@ -67,6 +72,7 @@ class GradcamReq(BaseModel):
 
 @router.post("/gradcam")
 def gradcam(req: GradcamReq):
+    """Grad-CAM heat-map for a class (default: the top-1 prediction)."""
     try:
         return E.gradcam(_trace(req.trace_id), req.class_index)
     except HTTPException:
@@ -78,6 +84,7 @@ def gradcam(req: GradcamReq):
 
 @router.get("/conv1-filter/{ch}")
 def conv1_filter(ch: int):
+    """One learned 7x7x3 filter of the first convolution."""
     try:
         return E.conv1_filter(ch)
     except IndexError as e:

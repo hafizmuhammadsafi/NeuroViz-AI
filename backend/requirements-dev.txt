@@ -1,2 +1,5 @@
-pytest
-httpx
+# Test dependencies. Installs the runtime requirements too, so one command is enough:
+#   pip install -r requirements-dev.txt
+-r requirements.txt
+pytest>=7.0
+httpx>=0.24
